@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "semantic-retrieval-lab"
+version = "1.0.0"
+description = "Hybrid TF-IDF + BM25 retrieval with reciprocal rank fusion, abstention guardrail, and an offline evaluation harness. Zero runtime dependencies."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Sharif Al-Mahmodi" }]
+
+[project.scripts]
+retrieval-lab = "retrieval_lab.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
