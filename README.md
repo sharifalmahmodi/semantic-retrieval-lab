@@ -83,8 +83,24 @@ for result in index.search("payments for sellers", top_k=3, min_coverage=0.3):
   stopword-only queries, determinism, and adding documents after build.
 
 ```bash
-python -m pytest tests -q   # 6 passed
+python -m pytest tests -q   # 10 passed
 ```
+
+## Arabic retrieval (1.1.0)
+
+1.0.0 silently deleted Arabic in the tokenizer (`ascii/ignore`), so every
+Arabic query abstained. 1.1.0 keeps Arabic, folds diacritics/tatweel and
+alef/ya/ta-marbuta variants, drops Arabic stopwords, and applies conservative
+light stemming. Measured on 30 real Arabic Wikipedia intros (CC BY-SA 4.0,
+fetched live by `scripts/arabic_benchmark.py`, not bundled) with 23
+hand-labelled Arabic paraphrase queries at `min_coverage=0.25`:
+**Recall@1 0.000 -> 0.750, Recall@5 0.900, MRR 0.812, abstention 0.667**
+(`docs/arabic-benchmark.json`). Honest ceiling: lexical matching cannot
+bridge paraphrases with no shared roots, and one of three out-of-scope
+queries still returns a document — that is printed, not hidden. English
+demo metrics above are unchanged.
+
+![Arabic benchmark, real output](docs/screenshots/01-arabic-benchmark.png)
 
 ## Roadmap
 
@@ -96,5 +112,5 @@ python -m pytest tests -q   # 6 passed
 
 MIT — see [LICENSE](LICENSE).
 
-Built by [Sharif Al-Mahmodi](https://github.com/gazawiii), final-year IT student
+Built by [Sharif Al-Mahmodi](https://github.com/sharifalmahmodi), final-year IT student
 at Saba University, Yemen.
