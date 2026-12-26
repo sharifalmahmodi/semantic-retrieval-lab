@@ -44,6 +44,11 @@ def _dcg(gains: list[int]) -> float:
 def evaluate(index: HybridIndex, labelled: list[dict], *, min_score: float = 0.0, min_coverage: float = 0.0) -> EvalReport:
     """``labelled`` items: {"query": str, "relevant": [doc_id, ...]}.
     An empty ``relevant`` list marks an out-of-scope query that must abstain."""
+    for item in labelled:
+        if not isinstance(item, dict) or "query" not in item or "relevant" not in item:
+            raise ValueError(f"labelled item must have 'query' and 'relevant': {item!r}")
+        if not isinstance(item["relevant"], (list, tuple)):
+            raise ValueError(f"'relevant' must be a list of doc ids: {item!r}")
     in_scope = [q for q in labelled if q["relevant"]]
     out_scope = [q for q in labelled if not q["relevant"]]
     recalls = {1: [], 3: [], 5: []}

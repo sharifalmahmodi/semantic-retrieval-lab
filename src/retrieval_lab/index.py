@@ -38,6 +38,15 @@ class SearchResult:
 
 class HybridIndex:
     def __init__(self, *, bm25_k1: float = 1.5, bm25_b: float = 0.75, rrf_k: int = 60):
+        # 1.1.0: refuse nonsense parameters by name instead of silently
+        # producing meaningless rankings (negative k1, b outside [0,1],
+        # rrf_k <= 0 could even divide by zero at rank == -rrf_k).
+        if isinstance(bm25_k1, bool) or not isinstance(bm25_k1, (int, float)) or not bm25_k1 > 0:
+            raise ValueError(f"bm25_k1 must be a positive number, got {bm25_k1!r}")
+        if isinstance(bm25_b, bool) or not isinstance(bm25_b, (int, float)) or not 0.0 <= bm25_b <= 1.0:
+            raise ValueError(f"bm25_b must be between 0 and 1, got {bm25_b!r}")
+        if isinstance(rrf_k, bool) or not isinstance(rrf_k, int) or rrf_k <= 0:
+            raise ValueError(f"rrf_k must be a positive int, got {rrf_k!r}")
         self.bm25_k1, self.bm25_b, self.rrf_k = bm25_k1, bm25_b, rrf_k
         self._docs: list[Document] = []
         self._tf: list[Counter] = []
@@ -48,6 +57,16 @@ class HybridIndex:
 
     # ------------------------------------------------------------------ build
     def add(self, documents: list[Document]) -> "HybridIndex":
+        documents = list(documents)
+        seen = {d.id for d in self._docs}
+        for doc in documents:
+            if not isinstance(doc, Document):
+                raise TypeError(f"documents must be Document, got {type(doc).__name__}")
+            if not doc.id or not isinstance(doc.id, str):
+                raise ValueError(f"document id must be a non-empty str, got {doc.id!r}")
+            if doc.id in seen:
+                raise ValueError(f"duplicate document id: {doc.id!r}")
+            seen.add(doc.id)
         self._docs.extend(documents)
         self._rebuild()
         return self
@@ -110,6 +129,12 @@ class HybridIndex:
     # ----------------------------------------------------------------- search
     def search(self, query: str, *, top_k: int = 5, min_score: float = 0.0, min_coverage: float = 0.0) -> list[SearchResult]:
         """Return up to ``top_k`` results. Empty list means the index abstains."""
+        if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k <= 0:
+            raise ValueError(f"top_k must be a positive int, got {top_k!r}")
+        if not 0.0 <= min_coverage <= 1.0:
+            raise ValueError(f"min_coverage must be between 0 and 1, got {min_coverage!r}")
+        if min_score < 0:
+            raise ValueError(f"min_score must be >= 0, got {min_score!r}")
         terms = tokenize(query)
         if not terms or not self._docs:
             return []
