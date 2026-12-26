@@ -51,3 +51,44 @@ def test_new_documents_are_searchable_after_add():
     index, _ = load()
     index.add([Document(id="new", title="Quantum sensors", text="Quantum sensors measure magnetic fields precisely.")])
     assert index.search("quantum magnetic sensors", top_k=1)[0].document.id == "new"
+
+def test_arabic_query_retrieves_arabic_document():
+    index = HybridIndex().add([
+        Document(id="ar-retrieval", title="استرجاع المعلومات",
+                 text="البحث الدلالي يسترجع المستندات ذات الصلة بالاستعلام"),
+        Document(id="ar-cooking", title="الطبخ",
+                 text="وصفات الطعام والحلويات الشرقية التقليدية"),
+    ])
+    hits = index.search("البحث الدلالي واسترجاع المستندات", top_k=1, min_coverage=0.25)
+    assert hits and hits[0].document.id == "ar-retrieval"
+
+def test_arabic_diacritics_and_variants_fold():
+    from retrieval_lab.tokenize import tokenize
+    assert tokenize("الإِسْتِرْجَاعُ") == tokenize("الاسترجاع")
+    assert tokenize("المدرسة") == tokenize("المدرسه")
+
+def test_duplicate_document_id_refused_by_name():
+    index = HybridIndex().add([Document(id="x", title="a", text="alpha beta")])
+    try:
+        index.add([Document(id="x", title="b", text="gamma delta")])
+    except ValueError as exc:
+        assert "duplicate document id" in str(exc)
+    else:
+        raise AssertionError("duplicate id accepted")
+
+def test_invalid_parameters_refused_by_name():
+    for kwargs in ({"bm25_k1": 0}, {"bm25_b": 1.5}, {"rrf_k": 0}):
+        try:
+            HybridIndex(**kwargs)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(kwargs)
+    index, _ = load()
+    for kwargs in ({"top_k": 0}, {"min_coverage": 1.5}, {"min_score": -1}):
+        try:
+            index.search("embeddings", **kwargs)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(kwargs)
